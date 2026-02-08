@@ -35,6 +35,18 @@ variable "permissions" {
   default     = ["USAGE", "CREATE"]
 }
 
+variable "connection_limit" {
+  description = "Connection limit for the PostgreSQL role (default is -1 for unlimited)"
+  type        = number
+  default     = -1
+}
+
+variable "readonly_connection_limit" {
+  description = "Maximum number of concurrent connections for the read-only role. -1 means unlimited. If not provided, uses connection_limit value"
+  type        = number
+  default     = null
+}
+
 variable "read_only" {
   description = "If true, creates an additional read-only role with SELECT permissions on all tables in the schema"
   type        = bool

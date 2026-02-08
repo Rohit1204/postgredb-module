@@ -26,16 +26,19 @@ data "aws_secretsmanager_secret_version" "db_credentials" {
 
 locals {
   db_credentials = jsondecode(data.aws_secretsmanager_secret_version.db_credentials.secret_string)
-  db_host         = local.db_credentials.host
-  db_port         = try(local.db_credentials.port, 5432)
-  db_username     = local.db_credentials.username
-  db_password     = local.db_credentials.password
-  
+  db_host        = local.db_credentials.host
+  db_port        = try(local.db_credentials.port, 5432)
+  db_username    = local.db_credentials.username
+  db_password    = local.db_credentials.password
+
   # Generate read-only role name if not provided
   readonly_role_name = var.readonly_role_name != null ? var.readonly_role_name : "${var.role_name}_readonly"
-  
+
   # Generate read-only secret name if not provided
   readonly_secret_name = var.readonly_secret_name != null ? var.readonly_secret_name : "${var.secret_name}_readonly"
+
+  # Use readonly_connection_limit if provided, otherwise use connection_limit
+  readonly_connection_limit = var.readonly_connection_limit != null ? var.readonly_connection_limit : var.connection_limit
 }
 
 # Generate random password for the main role
@@ -70,9 +73,10 @@ resource "postgresql_schema" "this" {
 
 # Create the main PostgreSQL role (with write permissions)
 resource "postgresql_role" "this" {
-  name     = var.role_name
-  password = random_password.role_password.result
-  login    = true
+  name             = var.role_name
+  password         = random_password.role_password.result
+  login            = true
+  connection_limit = var.connection_limit
 
   # Connection details from secret manager
   lifecycle {
@@ -82,10 +86,12 @@ resource "postgresql_role" "this" {
 
 # Create the read-only PostgreSQL role (only if read_only is true)
 resource "postgresql_role" "readonly" {
-  count    = var.read_only ? 1 : 0
-  name     = local.readonly_role_name
-  password = random_password.readonly_role_password[0].result
-  login    = true
+  count            = var.read_only ? 1 : 0
+  name             = local.readonly_role_name
+  password         = random_password.readonly_role_password[0].result
+  login            = true
+  connection_limit = local.readonly_connection_limit
+
 
   lifecycle {
     ignore_changes = [password]
@@ -129,8 +135,8 @@ resource "postgresql_grant" "readonly_existing_tables" {
   role     = postgresql_role.readonly[0].name
   schema   = var.schema_name
 
-  privileges = ["SELECT"]
-  type       = "table"
+  privileges  = ["SELECT"]
+  object_type = "table"
 
   depends_on = [
     postgresql_schema.this,
@@ -145,9 +151,8 @@ resource "postgresql_grant" "readonly_existing_sequences" {
   role     = postgresql_role.readonly[0].name
   schema   = var.schema_name
 
-  privileges = ["SELECT", "USAGE"]
-  type       = "sequence"
-
+  privileges  = ["SELECT", "USAGE"]
+  object_type = "sequence"
   depends_on = [
     postgresql_schema.this,
     postgresql_role.readonly
@@ -162,8 +167,8 @@ resource "postgresql_default_privileges" "readonly_tables" {
   schema   = var.schema_name
   owner    = local.db_username
 
-  privileges = ["SELECT"]
-  type       = "table"
+  privileges  = ["SELECT"]
+  object_type = "table"
 
   depends_on = [
     postgresql_schema.this,
@@ -179,8 +184,8 @@ resource "postgresql_default_privileges" "readonly_sequences" {
   schema   = var.schema_name
   owner    = local.db_username
 
-  privileges = ["SELECT", "USAGE"]
-  type       = "sequence"
+  privileges  = ["SELECT", "USAGE"]
+  object_type = "sequence"
 
   depends_on = [
     postgresql_schema.this,
@@ -201,13 +206,13 @@ resource "aws_secretsmanager_secret" "role_credentials" {
 resource "aws_secretsmanager_secret_version" "role_credentials" {
   secret_id = aws_secretsmanager_secret.role_credentials.id
   secret_string = jsonencode({
-    username = var.role_name
-    password = random_password.role_password.result
-    host     = local.db_host
-    port     = local.db_port
-    database = var.database_name
-    schema   = var.schema_name
-    engine   = "postgres"
+    username  = var.role_name
+    password  = random_password.role_password.result
+    host      = local.db_host
+    port      = local.db_port
+    database  = var.database_name
+    schema    = var.schema_name
+    engine    = "postgres"
     read_only = false
   })
 

@@ -44,12 +44,14 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_connection_limit"></a> [connection\_limit](#input\_connection\_limit) | Connection limit for the PostgreSQL role (default is -1 for unlimited) | `number` | `-1` | no |
 | <a name="input_database_name"></a> [database\_name](#input\_database\_name) | Name of the target database | `string` | n/a | yes |
 | <a name="input_db_secret_arn"></a> [db\_secret\_arn](#input\_db\_secret\_arn) | ARN of the secret manager secret containing the master database credentials (from Aurora PostgreSQL) | `string` | n/a | yes |
 | <a name="input_kms_key_id"></a> [kms\_key\_id](#input\_kms\_key\_id) | KMS key ID for encrypting the secret (optional) | `string` | `null` | no |
 | <a name="input_password_length"></a> [password\_length](#input\_password\_length) | Length of the randomly generated password | `number` | `32` | no |
 | <a name="input_permissions"></a> [permissions](#input\_permissions) | List of permissions to grant to the role on the schema (e.g., ['USAGE', 'CREATE', 'ALL']) | `list(string)` | <pre>[<br/>  "USAGE",<br/>  "CREATE"<br/>]</pre> | no |
 | <a name="input_read_only"></a> [read\_only](#input\_read\_only) | If true, creates an additional read-only role with SELECT permissions on all tables in the schema | `bool` | `false` | no |
+| <a name="input_readonly_connection_limit"></a> [readonly\_connection\_limit](#input\_readonly\_connection\_limit) | Maximum number of concurrent connections for the read-only role. -1 means unlimited. If not provided, uses connection\_limit value | `number` | `null` | no |
 | <a name="input_readonly_role_name"></a> [readonly\_role\_name](#input\_readonly\_role\_name) | Name for the read-only role. If not provided, defaults to '{role\_name}\_readonly' | `string` | `null` | no |
 | <a name="input_readonly_secret_name"></a> [readonly\_secret\_name](#input\_readonly\_secret\_name) | Name for the secret manager secret that will store the read-only role credentials. If not provided, defaults to '{secret\_name}\_readonly' | `string` | `null` | no |
 | <a name="input_role_name"></a> [role\_name](#input\_role\_name) | Name of the PostgreSQL role to create | `string` | n/a | yes |
